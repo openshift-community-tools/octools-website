@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Developer Guide — OpenShift Community Tools</title>
-  <meta name="description" content="Build your own OCT extension: conventions, template, catalog PR, and external module path.">
+  <meta name="description" content="Build your own OCT extension: how the storefront, catalog, module bundles and security checks fit together, the steps, the template and examples.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;600;700;800&family=Red+Hat+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -40,7 +40,7 @@
   <div class="page-hero">
     <div class="container">
       <h1>Developer Guide</h1>
-      <p>Build, package, and publish your own OCT extension.</p>
+      <p>Build your own OCT extension and get it into the storefront.</p>
     </div>
   </div>
 
@@ -48,139 +48,100 @@
   <section class="section">
     <div class="container prose">
 
-      <h2>OCT Conventions</h2>
+      <h2 id="what">What OCT is for developers</h2>
+      <p>An OCT extension is an OpenShift Console dynamic plugin, sometimes with a backend. Cluster admins add it from the <strong>storefront</strong>, a console plugin that lists community tools under <strong>Community Tools</strong>.</p>
+      <p>You build your extension in its own repository, named <code>oct-&lt;name&gt;</code>. You propose it with one catalog file in the storefront repository. After that, a new release of your extension usually needs no storefront release.</p>
+      <p>This page is the map. The full, current guide lives in the storefront repository, next to the code it describes: <a href="https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/extension-standard.md"><strong>Building an OCT extension</strong></a>.</p>
 
-      <h3>Naming</h3>
-      <p>Use <code>oct-&lt;name&gt;</code> everywhere: plugin ID, directory, container image, ConsolePlugin CR, and catalog entry.</p>
+      <div class="callout" id="for-agents">
+        <h3>For coding agents</h3>
+        <p><strong>Start here:</strong> <a href="/llms.txt">/llms.txt</a> (a map of the docs) and <a href="/AGENTS.md">/AGENTS.md</a> (the rules). Then read, in order:</p>
+        <ol>
+          <li><a href="https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/extension-standard.md">Building an OCT extension</a>, the guide.</li>
+          <li><a href="https://github.com/openshift-community-tools/oct-storefront/tree/main/docs/extension-template">The extension template</a>, its README and AGENTS.md.</li>
+          <li><a href="https://github.com/openshift-community-tools/oct-storefront/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> in the storefront.</li>
+          <li><a href="https://github.com/openshift-community-tools/oct-storefront/blob/main/AGENTS.md#module-owned-bundles">AGENTS.md, &ldquo;Module-owned bundles&rdquo;</a> and the <a href="https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/security-model.md">security model</a>.</li>
+        </ol>
+        <p><strong>Follow these rules:</strong> name everything <code>oct-&lt;name&gt;</code>; publish public images tagged <code>&lt;semver&gt;-ocp&lt;minor&gt;</code>, both minors from one build; no lab values in code or manifests; supported kinds only; backends use backend-security-kit; declare <code>spec.security</code> honestly; render the bundle with the storefront&rsquo;s script, never by hand; never change a published release. Don&rsquo;t push, tag, publish images or <code>oc apply</code> unless your user asks.</p>
+      </div>
+
+      <h2 id="architecture">How it fits together</h2>
+<pre class="diagram"><code>  Your repository: oct-&lt;name&gt;           Storefront repository: oct-storefront
+ +----------------------------+          +-----------------------------------+
+ | console plugin (React)     |  PR with | catalog/tools/oct-&lt;name&gt;.yaml     |
+ | backend (optional, Go,     | -------&gt; |   one row per release and minor   |
+ |   backend-security-kit)    |          | CI: images, sha256, security      |
+ | deploy/bundle.yaml at tag  |          +-----------------+-----------------+
+ |   images pinned by digest  |                            | maintainers publish
+ +-------------+--------------+                            v
+               |                          api.octools.net/v1/catalog (read-only)
+               | bundle URL + sha256                       | storefronts sync hourly
+               v                                           v
+ +----------------------------------------------------------------------------+
+ | OpenShift cluster                                                          |
+ |  Storefront: fetch bundle -&gt; check sha256 -&gt; review screen and policy      |
+ |              -&gt; apply with the admin's own credentials -&gt; enable plugin    |
+ |  Your plugin and backend: the backend checks every caller's permissions    |
+ +----------------------------------------------------------------------------+</code></pre>
+
+      <p><strong>Storefront.</strong> The storefront is a console plugin with a small in-cluster catalog service. It lists tools by category, and adds, updates and removes them with the signed-in admin&rsquo;s own credentials. It has no install permissions of its own.</p>
+      <p><strong>Catalog.</strong> Each tool has one file in the storefront repository: <code>catalog/tools/&lt;id&gt;.yaml</code>, a <code>CommunityTool</code> with one <code>versions</code> row per release and OpenShift minor. When a pull request merges, maintainers publish its rows to the public API. Installed storefronts sync from the API about once an hour, so a release reaches clusters without a storefront upgrade.</p>
+      <p><strong>Module bundles.</strong> A module can ship its own <code>deploy/bundle.yaml</code> at its release tag: every manifest the tool needs, with each image pinned by digest. Its catalog rows point at that file at the tagged commit (<code>deployURL</code>), with its sha256 (<code>deploySHA256</code>). Storefront 1.8 checks the sha256 before it reads the file, and runs exactly the images the bundle pins. A plugin-only tool needs no bundle: catalog rows with an image are enough.</p>
+      <p><strong>Review and security.</strong> Each tool declares what it needs in <code>spec.security</code>, with a reason for each permission. The storefront and CI derive the real profile from the manifests with the same code, and the derived profile is what counts. Installs that need more than a plain plugin open a review screen, and cluster admins can set a policy that warns or blocks.</p>
+      <p><strong>Backends.</strong> A backend sits behind the console proxy and acts with its own ServiceAccount, so it must check every caller. <a href="https://github.com/openshift-community-tools/oct-storefront/tree/main/backend-security-kit">backend-security-kit</a> does that with the caller&rsquo;s own token, per route. Writes are always checked. For reads, new extensions start in <code>enforce</code>.</p>
+      <p>Module bundles are accepted from repositories in the <a href="https://github.com/openshift-community-tools">openshift-community-tools</a> organization. For a repository elsewhere, a plugin-only tool needs just its catalog rows; a tool with more manifests is bundled in the storefront and ships with a storefront release. <a href="https://github.com/openshift-community-tools/oct-storefront/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> explains both.</p>
+
+      <h2 id="steps">Build an extension in 7 steps</h2>
+      <p>Each step is covered in detail in <a href="https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/extension-standard.md">Building an OCT extension</a>.</p>
+      <ol>
+        <li><strong>Start from the template.</strong> Copy the <a href="https://github.com/openshift-community-tools/oct-storefront/tree/main/docs/extension-template">extension template</a>, or fork <a href="https://github.com/openshift-community-tools/oct-hello-world">oct-hello-world</a> for a plugin-only tool. Use <code>oct-&lt;name&gt;</code> for the repository, plugin ID, images, ConsolePlugin and catalog entry.</li>
+        <li><strong>Build the plugin.</strong> Use PatternFly 6 and don&rsquo;t import its CSS (the console provides it). Put every string through translations and show the community disclaimer on each page. <code>spec.href</code> must match a route in <code>console-extensions.json</code>. <code>yarn verify</code> runs the same checks as CI.</li>
+        <li><strong>Add a backend if you need one.</strong> Use <a href="https://github.com/openshift-community-tools/oct-storefront/tree/main/backend-security-kit">backend-security-kit</a>: the ConsolePlugin proxy forwards the user&rsquo;s token (<code>authorization: UserToken</code>), and every route gets a permission check. List <code>AUTH_MODE</code> in the Deployment&rsquo;s <code>communitytools.io/preserve-env</code> annotation, so an update keeps the admin&rsquo;s choice.</li>
+        <li><strong>Write the manifests and declare them.</strong> Put everything the tool needs in <code>deploy/</code>: Namespace, Deployments, Services, ConsolePlugin, RBAC, PVCs, NetworkPolicy. Use supported kinds only and keep RBAC minimal. Don&rsquo;t hardcode lab values (omit <code>storageClassName</code>), and put nothing in a namespace that may not exist on the cluster. Describe it honestly in <code>spec.security</code>; see the <a href="https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/security-model.md">security model</a>.</li>
+        <li><strong>Publish images and test.</strong> Push <code>&lt;semver&gt;-ocp4.21</code> and <code>&lt;semver&gt;-ocp4.22</code> from the same build to a public registry: Add has no pull secret. Test on your own cluster by applying <code>deploy/</code>, or with <strong>Add external extension</strong>. Add finishing isn&rsquo;t the same as Ready: check that the pods run and the page opens.</li>
+        <li><strong>Render and tag the release</strong> (tools with more than a plugin). From your checkout, run the storefront&rsquo;s <code>scripts/render-module-bundle.sh</code>. It writes <code>deploy/bundle.yaml</code> with every image pinned by digest. Commit the bundle alone, run the script again to print the catalog rows, then tag <code>v&lt;semver&gt;</code> on that commit. Never edit the bundle by hand or move a tag. See <a href="https://github.com/openshift-community-tools/oct-storefront/blob/main/CONTRIBUTING.md#releasing-a-module-with-its-own-bundle">Releasing a module with its own bundle</a>.</li>
+        <li><strong>Open the catalog pull request.</strong> In <a href="https://github.com/openshift-community-tools/oct-storefront">oct-storefront</a>, add <code>catalog/tools/oct-&lt;name&gt;.yaml</code> (or the new rows for a release), run <code>python3 scripts/gen-catalog.py</code> and commit both files. After CI passes and the pull request merges, maintainers publish the rows, and clusters see them within about an hour. See <a href="https://github.com/openshift-community-tools/oct-storefront/blob/main/CONTRIBUTING.md#adding-your-extension-to-the-catalog">Adding your extension to the catalog</a>.</li>
+      </ol>
+
+      <h2 id="examples">Template and examples</h2>
       <table>
-        <thead><tr><th>Field</th><th>Pattern</th><th>Example</th></tr></thead>
+        <thead><tr><th>Start from</th><th>What it shows</th></tr></thead>
         <tbody>
-          <tr><td>Plugin ID</td><td><code>oct-&lt;name&gt;</code></td><td><code>oct-baremetal</code></td></tr>
-          <tr><td>Image</td><td><code>quay.io/&lt;org&gt;/oct-&lt;name&gt;:&lt;tag&gt;</code></td><td><code>quay.io/myorg/oct-baremetal:1.0.0-ocp4.22</code></td></tr>
-          <tr><td>i18n namespace</td><td><code>plugin__oct-&lt;name&gt;</code></td><td><code>plugin__oct-baremetal</code></td></tr>
-          <tr><td>CSS prefix</td><td>Module-specific</td><td><code>bmh-</code>, <code>hw-</code></td></tr>
+          <tr><td><a href="https://github.com/openshift-community-tools/oct-storefront/tree/main/docs/extension-template">Extension template</a></td><td>The starting point: plugin, optional Go backend with backend-security-kit, catalog entry.</td></tr>
+          <tr><td><a href="https://github.com/openshift-community-tools/oct-hello-world">Hello World</a></td><td>Plugin only. Catalog rows with an image per minor and <code>level: plugin</code>; no backend, no RBAC.</td></tr>
+          <tr><td><a href="https://github.com/openshift-community-tools/oct-storage-bench">Storage Bench</a></td><td>A module-owned bundle with a backend: <code>deploy/</code>, the rendered <code>deploy/bundle.yaml</code>, and <a href="https://github.com/openshift-community-tools/oct-storefront/blob/main/catalog/tools/oct-storage-bench.yaml">its catalog file</a> with <code>deployURL</code> at a commit and <code>deploySHA256</code>.</td></tr>
+          <tr><td><a href="https://github.com/openshift-community-tools/oct-hello-external">Hello External</a></td><td>Not in the catalog: a <code>CommunityTool</code> YAML an admin pastes into <strong>Add external extension</strong> on one cluster. It gets an orange badge, and its stats stay on the cluster.</td></tr>
         </tbody>
       </table>
 
-      <h3>Versioning</h3>
-      <p>OCT uses two axes: <strong>extension semver</strong> and <strong>OpenShift minor</strong>. Image tags always combine both:</p>
-      <pre><code>&lt;semver&gt;-ocp&lt;major.minor&gt;
+      <h2 id="ci">What CI checks</h2>
+      <p>Every storefront pull request runs these checks. You can run them locally first; see <a href="https://github.com/openshift-community-tools/oct-storefront/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>.</p>
+      <ul>
+        <li><strong><code>yarn verify</code></strong> (in your repository and the storefront): type check, translation keys, repository rules, build.</li>
+        <li><strong>Catalog</strong> (<code>scripts/validate-catalog.sh</code>): <code>catalog/community.yaml</code> is generated from <code>catalog/tools/</code>, every listed image tag is public, both minors are listed, bundles use supported kinds.</li>
+        <li><strong>Security</strong> (<code>yarn security-check --strict</code>): the profile of every bundle is derived and compared with a baseline, so new findings fail. A declaration lower than the bundle&rsquo;s real level fails, and so does a bundle that changed since its declaration was last reviewed. Some rules always fail, such as a Secret with data in a bundle.</li>
+        <li><strong>Module bundles:</strong> the file is in the tool&rsquo;s own repository, at the commit its <code>v&lt;version&gt;</code> tag names, and matches <code>deploySHA256</code>. Every image is pinned by digest and still resolves, and each row&rsquo;s image tag is the bundle&rsquo;s plugin build. <code>AUTH_MODE</code> is kept on update, and the tool has <code>spec.security</code>. A published release never changes: fix a mistake with a new version.</li>
+        <li><strong>Nightly:</strong> the same checks run again on main, and the public API is compared with the catalog.</li>
+      </ul>
 
-# Examples:
-1.0.0-ocp4.22
-1.0.0-ocp4.21
-0.1.1-ocp4.22</code></pre>
-      <p>Always publish both OpenShift minor tags (same digest if bits match). Never catalog a <code>(version, minor)</code> unless the exact combined tag is public.</p>
+      <h2 id="api">The public API</h2>
+      <p>Storefronts read the catalog from <code>https://api.octools.net/v1/catalog</code>: a read-only GET, no authentication. Each version row carries its image and, for a module release, <code>deployUrl</code> and <code>deploySHA256</code> as a pair. You never write to it: maintainers publish merged catalog rows. Fields and examples are in the <a href="/api/">API Reference</a>.</p>
+      <pre><code>curl -s https://api.octools.net/v1/catalog</code></pre>
 
-      <h3>PatternFly</h3>
-      <p>Use <strong>PatternFly 6</strong> only. Import from <code>@patternfly/react-core</code> ^6. Do <em>not</em> import PatternFly CSS (the console host provides it).</p>
-
-      <h3>Community Disclaimer</h3>
-      <p>Include a <code>CommunityDisclaimer</code> component on all tool pages:</p>
-      <pre><code>"Community project. Not officially supported by Red Hat."</code></pre>
-
-      <h2>Contributing to an Existing Tool</h2>
-      <p>Every OCT repository is open to pull requests: bug fixes, new options and docs are all welcome. Each repo has a <code>CONTRIBUTING.md</code> with the details for that tool; the short version:</p>
+      <h2 id="contributing">Contributing to an existing tool</h2>
+      <p>Every OCT repository is open to pull requests: bug fixes, new options and docs are all welcome. Each repository has a <code>CONTRIBUTING.md</code> with the details for that tool; the short version:</p>
       <ol>
-        <li><strong>Fork the repo</strong> and create a branch. For larger changes, open an issue first so the approach can be agreed on.</li>
-        <li><strong>Run the checks locally</strong> &mdash; the same ones CI runs on your pull request:
+        <li><strong>Fork the repository</strong> and create a branch. For larger changes, open an issue first so the approach can be agreed on.</li>
+        <li><strong>Run the checks locally</strong>, the same ones CI runs on your pull request:
           <pre><code>corepack enable
 yarn install
 yarn verify    # type check, translation keys, repository rules, build</code></pre>
           <code>yarn check-i18n --fix</code> adds missing translation keys.</li>
-        <li><strong>Test on a lab cluster</strong> with your own image: build and push it to your registry, then apply the repo's <code>deploy/install.yaml</code> with your image. Can't test on a cluster? Say so in the pull request and paste the generated YAML; maintainers test before the release.</li>
+        <li><strong>Test on your own cluster</strong> with your own image: build and push it to your registry, then apply the repository&rsquo;s <code>deploy/</code> manifests with your image. Can&rsquo;t test on a cluster? Say so in the pull request; maintainers test before the release.</li>
         <li><strong>Open the pull request</strong> and fill in the checklist. CI must pass before it can merge (a maintainer approves the first CI run for first-time contributors).</li>
-        <li><strong>Leave the release to maintainers</strong>: version bumps, container images, git tags and storefront catalog rows.</li>
+        <li><strong>Leave the release to maintainers</strong>: version bumps, container images, git tags, bundles and storefront catalog rows.</li>
       </ol>
-      <p>AI coding assistants are welcome: each repo's <code>AGENTS.md</code> describes the design and rules for them. Please review what they produce.</p>
-
-      <h2>Start from the Template</h2>
-      <p>Fork <a href="https://github.com/openshift-community-tools/oct-hello-world">oct-hello-world</a> and follow these steps:</p>
-      <ol>
-        <li><strong>Rename the plugin ID</strong> in <code>package.json</code> → <code>consolePlugin.name</code></li>
-        <li><strong>Update routes</strong> in <code>console-extensions.json</code></li>
-        <li><strong>Build your page components</strong> in <code>src/</code></li>
-        <li><strong>Verify the build</strong>:
-          <pre><code>yarn install
-yarn verify</code></pre>
-        </li>
-        <li><strong>Build the container</strong>:
-          <pre><code>podman build -t quay.io/&lt;org&gt;/oct-&lt;name&gt;:&lt;semver&gt;-ocp4.22 .</code></pre>
-        </li>
-        <li><strong>Push to a public registry</strong> (no pull secret for community Add):
-          <pre><code>podman push quay.io/&lt;org&gt;/oct-&lt;name&gt;:&lt;semver&gt;-ocp4.22</code></pre>
-        </li>
-      </ol>
-
-      <h2>Catalog PR</h2>
-      <p>To list your tool in the storefront catalog, submit a PR to <a href="https://github.com/openshift-community-tools/oct-storefront">oct-storefront</a> adding your tool to <code>catalog/community.yaml</code>:</p>
-      <pre><code>- metadata:
-    name: oct-your-tool
-  spec:
-    displayName: "Your Tool"
-    description: "What it does"
-    category: Compute          # Compute | Storage | Network | Management
-    consolePlugin: oct-your-tool
-    href: /community-tools/compute/your-tool
-    defaultChannel: stable
-    versions:
-      # one row per OpenShift minor, each with that minor's combined tag
-      - version: "1.0.0"
-        channel: stable
-        openshift: ["4.21"]
-        image: quay.io/org/oct-your-tool:1.0.0-ocp4.21
-        gitRef: v1.0.0
-      - version: "1.0.0"
-        channel: stable
-        openshift: ["4.22"]
-        image: quay.io/org/oct-your-tool:1.0.0-ocp4.22
-        gitRef: v1.0.0</code></pre>
-      <p>Also create a deploy bundle YAML at <code>catalog/deploy/oct-your-tool.yaml</code> and register it in <code>BUNDLED_DEPLOY</code>. The bundle must include every resource the extension needs: Namespace, Deployment, Service, ConsolePlugin, RBAC, PVCs, etc.</p>
-
-      <h2>Publishing a Release</h2>
-      <ol>
-        <li>Bump <code>package.json</code> &mdash; both <code>version</code> and <code>consolePlugin.version</code> &mdash; and tag the repo <code>v&lt;semver&gt;</code>.</li>
-        <li>Build and push the image for <strong>both</strong> OpenShift minors: <code>&lt;semver&gt;-ocp4.22</code> and <code>&lt;semver&gt;-ocp4.21</code> (same digest if the bits match). Do the same for any companion images. Never overwrite a published tag &mdash; pick the next version instead.</li>
-        <li>In <code>oct-storefront</code>: add the new <code>versions[]</code> rows (keep older ones), update <code>catalog/deploy/oct-your-tool.yaml</code>, check it is registered in <code>BUNDLED_DEPLOY</code>, bump the storefront version and publish its image (deploy bundles are compiled into it).</li>
-        <li>Run <code>scripts/validate-catalog.sh</code> in the storefront repo &mdash; it checks that every tag is public, both minors are present and bundles match the catalog.</li>
-        <li>After the storefront PR merges, publish the rows to the public API from <a href="https://github.com/openshift-community-tools/octools-stats-worker"><code>octools-stats-worker</code></a> (maintainers hold the admin token):
-          <pre><code>DRY_RUN=1 TOOL=oct-your-tool CATALOG_PATH=../oct-storefront/catalog/community.yaml node seed.js
-ADMIN_TOKEN=&lt;token&gt; TOOL=oct-your-tool CATALOG_PATH=../oct-storefront/catalog/community.yaml node seed.js
-curl -s https://api.octools.net/v1/versions/oct-your-tool</code></pre>
-        </li>
-        <li>On clusters already running the storefront: <code>oc delete configmap community-tools-cache -n oct-storefront</code> so the new catalog is re-seeded.</li>
-      </ol>
-
-      <h2>External Module Path</h2>
-      <p>If you don't want to submit a catalog PR, users can still install your tool:</p>
-      <ol>
-        <li>Click <strong>Add external extension</strong> in the storefront</li>
-        <li>Paste a <code>CommunityTool</code> YAML manifest</li>
-        <li>The extension gets an <strong>orange badge</strong>, and stats stay cluster-local</li>
-      </ol>
-      <p>See <a href="https://github.com/openshift-community-tools/oct-hello-external">oct-hello-external</a> for a working example.</p>
-
-      <h2>Required Files Checklist</h2>
-      <table>
-        <thead><tr><th>File</th><th>Purpose</th></tr></thead>
-        <tbody>
-          <tr><td><code>package.json</code></td><td>Plugin metadata, <code>consolePlugin.name</code></td></tr>
-          <tr><td><code>console-extensions.json</code></td><td>Exposed module routes</td></tr>
-          <tr><td><code>webpack.config.js</code></td><td>Build configuration</td></tr>
-          <tr><td><code>tsconfig.json</code></td><td>TypeScript config</td></tr>
-          <tr><td><code>src/</code></td><td>Components, <code>CommunityDisclaimer</code></td></tr>
-          <tr><td><code>locales/en/plugin__oct-&lt;name&gt;.json</code></td><td>i18n strings</td></tr>
-          <tr><td><code>Containerfile</code></td><td>Container build</td></tr>
-          <tr><td><code>nginx.conf</code></td><td>Plugin nginx serving config</td></tr>
-          <tr><td><code>deploy/install.yaml</code></td><td>Standalone install manifest</td></tr>
-          <tr><td><code>AGENTS.md</code></td><td>AI/agent context</td></tr>
-          <tr><td><code>README.md</code></td><td>Human docs</td></tr>
-          <tr><td><code>CONTRIBUTING.md</code></td><td>Setup, testing on your own cluster, rules, what maintainers do</td></tr>
-          <tr><td><code>.github/workflows/ci.yml</code></td><td>Pull request checks (<code>yarn verify</code>)</td></tr>
-          <tr><td><code>LICENSE</code></td><td>Apache License 2.0</td></tr>
-          <tr><td><code>.cursor/rules/</code></td><td>6 OCT Cursor rules (<code>alwaysApply: true</code>)</td></tr>
-        </tbody>
-      </table>
+      <p>AI coding assistants are welcome: each repository&rsquo;s <code>AGENTS.md</code> describes the design and rules for them. Please review what they produce.</p>
 
     </div>
   </section>
@@ -193,6 +154,8 @@ curl -s https://api.octools.net/v1/versions/oct-your-tool</code></pre>
         <li><a href="/api/">API Docs</a></li>
         <li><a href="/developer/">Developer Guide</a></li>
         <li><a href="/guide/">Getting Started</a></li>
+        <li><a href="/llms.txt">llms.txt</a></li>
+        <li><a href="/AGENTS.md">AGENTS.md</a></li>
       </ul>
       <p>OpenShift Community Tools &mdash; a community project, not officially supported by Red Hat.</p>
     </div>

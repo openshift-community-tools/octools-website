@@ -1,0 +1,39 @@
+# OpenShift Community Tools (OCT)
+
+> Community-built extensions for the OpenShift Console. Community project, not officially supported by Red Hat.
+
+OCT extensions are OpenShift Console dynamic plugins, some with a backend. Cluster admins add, update and remove them from the storefront, a console plugin that installs with the admin's own credentials and shows a security review first. Each extension lives in its own repository named `oct-<name>`. It is listed by one catalog file in the storefront repository (`catalog/tools/<id>.yaml`). A module can ship its own `deploy/bundle.yaml` at its release tag, with every image pinned by digest; its catalog rows point at that file at the tagged commit with its sha256, and the storefront checks the sha256 before installing. CI checks every bundle against the tool's declared `spec.security`, backends use backend-security-kit, and modules release without a storefront release. Rules for coding agents: https://octools.net/AGENTS.md
+
+## Build an extension
+
+- [Building an OCT extension](https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/extension-standard.md): the guide. Read it first.
+- [Extension template](https://github.com/openshift-community-tools/oct-storefront/tree/main/docs/extension-template): starting point, with an optional Go backend.
+- [CONTRIBUTING.md](https://github.com/openshift-community-tools/oct-storefront/blob/main/CONTRIBUTING.md): checks, adding a tool to the catalog, releasing a module with its own bundle.
+- [Agent rules](https://octools.net/AGENTS.md): the non-negotiable rules, short.
+- [Developer guide](https://octools.net/developer/): overview, architecture diagram and steps.
+
+## Architecture
+
+- [Module-owned bundles](https://github.com/openshift-community-tools/oct-storefront/blob/main/AGENTS.md#module-owned-bundles): how a module releases its own bundle, and what CI checks.
+- [How Add and Update apply manifests](https://github.com/openshift-community-tools/oct-storefront/blob/main/AGENTS.md#how-add-and-update-apply-manifests): which manifest is used, sha256 check, what an update keeps.
+- [Security model](https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/security-model.md): declare, derive, decide; privilege levels; findings; CI ratchet.
+- [Security guide](https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/security-guide.md): the review screen, cluster policy and backend modes, for cluster admins.
+- [backend-security-kit](https://github.com/openshift-community-tools/oct-storefront/tree/main/backend-security-kit): per-route permission checks with the caller's token for extension backends.
+- [Catalog files](https://github.com/openshift-community-tools/oct-storefront/tree/main/catalog/tools): one CommunityTool per tool.
+
+## Examples
+
+- [oct-hello-world](https://github.com/openshift-community-tools/oct-hello-world): plugin only; no backend, no RBAC.
+- [oct-storage-bench](https://github.com/openshift-community-tools/oct-storage-bench): module-owned bundle with a backend; its catalog file is [oct-storage-bench.yaml](https://github.com/openshift-community-tools/oct-storefront/blob/main/catalog/tools/oct-storage-bench.yaml).
+- [oct-hello-external](https://github.com/openshift-community-tools/oct-hello-external): a CommunityTool YAML pasted into "Add external extension" on one cluster, not in the catalog.
+
+## API
+
+- [API reference](https://octools.net/api/): endpoints and fields.
+- [GET https://api.octools.net/v1/catalog](https://api.octools.net/v1/catalog): read-only JSON catalog that storefronts sync from; version rows carry `deployUrl` and `deploySHA256` as a pair.
+
+## Optional
+
+- [Getting started](https://octools.net/guide/): install the storefront, the review screen, policy, update and remove.
+- [Storefront AGENTS.md](https://github.com/openshift-community-tools/oct-storefront/blob/main/AGENTS.md): full storefront design notes.
+- [GitHub organization](https://github.com/openshift-community-tools): all OCT repositories.

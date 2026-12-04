@@ -58,7 +58,7 @@
       <h2>Install the Storefront</h2>
       <p>The OCT storefront is itself an OpenShift dynamic console plugin. Apply the install manifest:</p>
       <pre><code>oc apply -f https://raw.githubusercontent.com/openshift-community-tools/oct-storefront/main/deploy/install.yaml</code></pre>
-      <p>This creates the <code>oct-storefront</code> namespace, Deployment, Service, and ConsolePlugin CR, then enables the plugin on the console.</p>
+      <p>This creates the <code>oct-storefront</code> namespace with the storefront and its catalog service, and the ConsolePlugin CR, then enables the plugin on the console. After that, the storefront updates itself from its own tile, like any other tool.</p>
 
       <h2>Navigate to Community Tools</h2>
       <p>After the storefront pod is Running, refresh the OpenShift Console. A new <strong>Community Tools</strong> section appears in the left sidebar with hubs for:</p>
@@ -70,23 +70,42 @@
       </ul>
 
       <h2>Browse the Catalog</h2>
-      <p>Each hub lists available community extensions as tiles. Every tile shows the tool name, description, category, version, star rating, and download count.</p>
+      <p>Each hub lists available community extensions as tiles. Every tile shows the tool name, description, category, version, star rating, and download count. Tiles also show the tool&rsquo;s privilege level when it is known, and &ldquo;Not declared&rdquo; when the author hasn&rsquo;t described what it needs.</p>
+      <p>The storefront checks the public catalog for new releases about once an hour. Each hub shows when it last checked; <strong>Check for updates</strong> checks now.</p>
 
-      <h2>Add an Extension</h2>
-      <p>Click <strong>Add</strong> on any tile. The storefront:</p>
+      <h2 id="add">Add an Extension</h2>
+      <p>Click <strong>Add</strong> on any tile, or <strong>Choose version</strong> to pick another release. The storefront:</p>
       <ol>
-        <li>Creates a namespace for the extension (e.g. <code>oct-baremetal</code>)</li>
-        <li>Applies the bundled deploy YAML (Deployment, Service, ConsolePlugin, any PVCs)</li>
-        <li>Appends the plugin to the console <code>spec.plugins</code> list</li>
-        <li>Waits for the plugin to become Ready</li>
+        <li>Picks the newest stable version for your OpenShift minor</li>
+        <li>Gets the manifests: the release&rsquo;s own bundle when the catalog lists one, otherwise the manifests built into the storefront. A bundle is checked against its sha256 first; if it doesn&rsquo;t match, nothing is installed.</li>
+        <li>Shows the <a href="#review">review screen</a> when the tool needs more than a plain console plugin</li>
+        <li>Applies exactly that YAML with your own credentials (namespace, Deployments, Services, ConsolePlugin, RBAC, any PVCs). If something fails, it deletes what it just created.</li>
+        <li>Adds the plugin to the console <code>spec.plugins</code> list</li>
       </ol>
-      <p>If the extension requires storage (like Bare Metal Hosts), the storefront shows a StorageClass picker.</p>
+      <p>The console reloads with the new plugin. Give the tool&rsquo;s pods a minute to start before you open it. If the extension needs storage (like Bare Metal Hosts), the storefront shows a StorageClass picker.</p>
 
-      <h2>Enable / Disable</h2>
-      <p>Toggle an extension off without uninstalling. The workload keeps running; only the console route is removed. Toggle it back on any time.</p>
+      <h2 id="review">The Review Screen</h2>
+      <p>Plain console plugins from the catalog install in one click. Anything more opens <strong>Review install</strong> (or <strong>Review update</strong>) first. It shows:</p>
+      <ul>
+        <li><strong>Level</strong>: plugin, namespaced, cluster-read, cluster-write or privileged. It is derived from the manifests, so it is accurate even when the author declared nothing.</li>
+        <li><strong>Declared</strong> level and the author&rsquo;s reasons, next to each permission</li>
+        <li>Cluster-wide and namespaced permissions, privileged access, network exposure, images and findings</li>
+        <li>On an update, the permissions added or removed compared with what is on the cluster now</li>
+        <li><strong>Manifest</strong>: where the YAML came from. &ldquo;sha256 &hellip; verified&rdquo; means the file matches the release this storefront ships; &ldquo;sha256 &hellip; matches the catalog&rdquo; means it matches a newer release from the public catalog. &ldquo;not pinned by sha256&ldquo;Not pinned by sha256&rdquo; is a reason to look closer.rdquo; is a reason to look closer.</li>
+        <li><strong>Show the YAML that will be applied</strong>: the storefront applies this YAML and nothing else</li>
+      </ul>
+      <p>Look for a privileged level the tool&rsquo;s job doesn&rsquo;t explain, cluster-wide Secret access, Routes, images from registries you don&rsquo;t know, and new permissions on updates.</p>
 
-      <h2>Update</h2>
-      <p>When a new version is available for your OpenShift minor, an <strong>Update</strong> button appears on the tile. Updates are explicit — never automatic. Click to pull the new version.</p>
+      <h2 id="policy">Cluster Policy</h2>
+      <p>Cluster admins can set limits with an optional ConfigMap, <code>community-tools-policy</code> in the <code>oct-storefront</code> namespace. Without it, the defaults apply: review anything beyond a plain plugin, warn, never block. Settings include <code>mode</code> (<code>warn</code>, <code>enforce</code> or <code>off</code>), when to review, the highest privilege level allowed, allowed registries, digest pinning, Routes and telemetry.</p>
+      <p>To see the settings in effect, open any hub and click <strong>View the cluster policy</strong>. Step-by-step examples, backend checks and the optional admission policy pack are in the <a href="https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/security-guide.md">security guide for cluster admins</a>.</p>
+
+      <h2 id="update">Update</h2>
+      <p>When a new version is available for your OpenShift minor, the tile shows <strong>Update available</strong>. Updates are explicit, never automatic. An update brings the whole tool to the new release and keeps your tuning: replicas, changed resources, your own environment variables such as proxy settings, and the backend auth mode.</p>
+      <p>&ldquo;<em>x.y.z</em> available; update the storefront first&rdquo; means that release needs a newer storefront: update the Storefront tile, then the tool. <strong>Change version</strong> picks any compatible version, including an older one.</p>
+
+      <h2 id="remove">Remove and Enable</h2>
+      <p><strong>Remove</strong> turns off the tool&rsquo;s console plugin. Its workloads, permissions and data stay on the cluster, and other tools are not touched. <strong>Enable</strong> turns it back on at the same version. To delete everything, use the <a href="#uninstall">uninstall script</a>.</p>
 
       <h2>Star Rating</h2>
       <p>Rate tools from 1–5 stars to help the community surface the most useful extensions. Ratings are anonymous (SHA-256 cluster hash for deduplication — no PII).</p>
@@ -98,7 +117,7 @@
         <li>Paste a <code>CommunityTool</code> YAML manifest</li>
         <li>The storefront installs it with an <strong>orange badge</strong> to distinguish it from catalog tools</li>
       </ol>
-      <p>External tool stats stay cluster-local. See <a href="https://github.com/openshift-community-tools/oct-hello-external">oct-hello-external</a> for a working example.</p>
+      <p>External tools open the review screen by default. <strong>Remove from catalog</strong> takes one off the list again. External tool stats stay cluster-local. See <a href="https://github.com/openshift-community-tools/oct-hello-external">oct-hello-external</a> for a working example.</p>
 
       <h2 id="uninstall">Uninstall</h2>
       <p>To remove all OCT extensions from your cluster:</p>
@@ -122,6 +141,8 @@
         <li><a href="/developer/">Developer Guide</a></li>
         <li><a href="/guide/">Getting Started</a></li>
         <li><a href="/guide/#uninstall">Uninstall</a></li>
+        <li><a href="/llms.txt">llms.txt</a></li>
+        <li><a href="/AGENTS.md">AGENTS.md</a></li>
       </ul>
       <p>OpenShift Community Tools &mdash; a community project, not officially supported by Red Hat.</p>
     </div>

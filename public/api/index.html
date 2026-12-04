@@ -49,12 +49,13 @@
     <div class="container prose">
 
       <h2>Overview</h2>
-      <p>The OCT API is served at <code>https://api.octools.net</code> via Cloudflare Workers. All endpoints return JSON and support CORS.</p>
+      <p>The OCT API is served at <code>https://api.octools.net</code> via Cloudflare Workers. All endpoints return JSON and support CORS. Installed storefronts read the catalog from it about once an hour.</p>
+      <p><strong>The catalog is read-only.</strong> Anyone can read it; nobody outside the maintainers can change it. Catalog rows come from merged pull requests in <a href="https://github.com/openshift-community-tools/oct-storefront">oct-storefront</a> (<code>catalog/tools/&lt;id&gt;.yaml</code>), which maintainers publish. The only public writes are download counts and ratings.</p>
       <table>
         <tbody>
           <tr><td><strong>Base URL</strong></td><td><code>https://api.octools.net</code></td></tr>
           <tr><td><strong>Format</strong></td><td>JSON</td></tr>
-          <tr><td><strong>Auth</strong></td><td>None for reads; Bearer token for admin writes</td></tr>
+          <tr><td><strong>Auth</strong></td><td>None for reads; maintainers&rsquo; Bearer token for publishing version rows</td></tr>
           <tr><td><strong>Rate limit</strong></td><td>20 writes/min per IP</td></tr>
           <tr><td><strong>Privacy</strong></td><td>No PII collected — only anonymous SHA-256 cluster hash for rating dedup</td></tr>
         </tbody>
@@ -66,14 +67,58 @@
       <div class="endpoint">
         <span class="endpoint__method endpoint__method--get">GET</span>
         <span class="endpoint__path">/health</span>
-        <p class="endpoint__desc">Health check. Returns <code>{"status":"ok"}</code>.</p>
+        <p class="endpoint__desc">Health check. Returns <code>{"ok":true,"version":"1.4.0"}</code> (the API version).</p>
       </div>
 
       <!-- GET /v1/catalog -->
       <div class="endpoint">
         <span class="endpoint__method endpoint__method--get">GET</span>
         <span class="endpoint__path">/v1/catalog</span>
-        <p class="endpoint__desc">Full catalog with stats (downloads, average rating) and version rows merged per tool.</p>
+        <p class="endpoint__desc">Read-only. The full catalog: every tool with its metadata, security declaration, stats and versions. This is what storefronts sync from. The minors of a version are grouped into one entry.</p>
+        <div class="endpoint__body">
+          <table>
+            <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>generatedAt</code></td><td>When the response was built</td></tr>
+              <tr><td><code>extensions[]</code></td><td>One entry per tool: <code>id</code>, <code>displayName</code>, <code>description</code>, <code>category</code>, <code>consolePlugin</code>, <code>href</code>, <code>icon</code>, <code>git</code>, <code>security</code> (the tool&rsquo;s <code>spec.security</code>), <code>downloads</code>, <code>rating</code> (<code>average</code>, <code>count</code>), <code>versions[]</code></td></tr>
+              <tr><td><code>versions[].version</code>, <code>channel</code>, <code>openshift</code></td><td>Extension semver, channel, and the OpenShift minors it supports</td></tr>
+              <tr><td><code>versions[].image</code>, <code>gitRef</code></td><td>Plugin image (combined tag <code>&lt;semver&gt;-ocp&lt;minor&gt;</code>) and git tag</td></tr>
+              <tr><td><code>versions[].deployUrl</code></td><td>Optional. The manifest to apply for this version, such as a module&rsquo;s <code>deploy/bundle.yaml</code> at its release commit</td></tr>
+              <tr><td><code>versions[].deploySHA256</code></td><td>Optional. sha256 (64 lowercase hex) of the bytes at <code>deployUrl</code>. Storefront 1.8 and later refuse a file that doesn&rsquo;t match</td></tr>
+              <tr><td><code>versions[].minStorefront</code></td><td>Optional. Oldest storefront that can install this version</td></tr>
+              <tr><td><code>versions[].security</code></td><td>Optional. This version&rsquo;s own security declaration</td></tr>
+            </tbody>
+          </table>
+          <p><strong>Take <code>deployUrl</code> and <code>deploySHA256</code> as a pair.</strong> A sha256 only ever comes with its URL. A URL without a sha256 means the version isn&rsquo;t pinned. Storefronts before 1.8 ignore <code>deploySHA256</code>.</p>
+          <pre><code># Example (trimmed): a module-owned release
+{
+  "generatedAt": "2026-12-04T12:00:00.000Z",
+  "extensions": [
+    {
+      "id": "oct-storage-bench",
+      "displayName": "Storage Bench",
+      "category": "storage",
+      "consolePlugin": "oct-storage-bench",
+      "git": "https://github.com/openshift-community-tools/oct-storage-bench",
+      "security": { "schema": 1, "level": "privileged", ... },
+      "downloads": 3,
+      "rating": { "average": 5, "count": 1 },
+      "versions": [
+        {
+          "version": "0.2.1",
+          "channel": "stable",
+          "openshift": ["4.21", "4.22"],
+          "image": "quay.io/openshift-community-tools/oct-storage-bench:0.2.1-ocp4.21",
+          "gitRef": "v0.2.1",
+          "deployUrl": "https://raw.githubusercontent.com/openshift-community-tools/oct-storage-bench/e970ad6d81261272a10893b3ceb968b95c02e302/deploy/bundle.yaml",
+          "deploySHA256": "3fa4d343a49625a6cc2eb202a24ad581e2746784b56a9a55dbe4201edf4d2a96",
+          "minStorefront": "1.7.0"
+        }
+      ]
+    }
+  ]
+}</code></pre>
+        </div>
       </div>
 
       <!-- GET /v1/stats -->
@@ -87,7 +132,7 @@
       <div class="endpoint">
         <span class="endpoint__method endpoint__method--get">GET</span>
         <span class="endpoint__path">/v1/versions</span>
-        <p class="endpoint__desc">All version rows across all tools (version, channel, openshift, image, gitRef).</p>
+        <p class="endpoint__desc">All version rows across all tools, one per OpenShift minor: <code>version</code>, <code>channel</code>, <code>openshift</code> (a single minor), <code>image</code>, <code>gitRef</code>, <code>deployUrl</code> and <code>deploySHA256</code> (<code>null</code> when not set).</p>
       </div>
 
       <!-- GET /v1/versions/:toolId -->
@@ -105,11 +150,12 @@ GET /v1/versions/oct-baremetal</code></pre>
       <div class="endpoint">
         <span class="endpoint__method endpoint__method--post">POST</span>
         <span class="endpoint__path">/v1/stats/download</span>
-        <p class="endpoint__desc">Increment the download counter for a tool. Called by the storefront on Add (not on Update). Accepted only for known tools: <code>toolId</code> must be a Kubernetes-style name with published version rows, otherwise the answer is <code>404</code>.</p>
+        <p class="endpoint__desc">Increment the download counter for a tool. Called by the storefront on Add (not on Update). Accepted only for known tools: <code>toolId</code> must be a Kubernetes-style name with published version rows, otherwise the answer is <code>404</code>. With <code>clusterHash</code> (storefront 1.6.1 and later), each cluster counts once per tool.</p>
         <div class="endpoint__body">
           <pre><code># Request body
 {
-  "toolId": "oct-baremetal"
+  "toolId": "oct-baremetal",
+  "clusterHash": "a1b2c3d4...sha256"
 }</code></pre>
         </div>
       </div>
@@ -147,7 +193,7 @@ GET /v1/versions/oct-baremetal</code></pre>
       <div class="endpoint">
         <span class="endpoint__method endpoint__method--post">POST</span>
         <span class="endpoint__path">/v1/versions</span>
-        <p class="endpoint__desc"><strong>Admin only.</strong> Upsert one version row. Requires <code>Authorization: Bearer &lt;token&gt;</code>. Rows are keyed by <code>(toolId, version, openshift)</code>, so <strong>post one row per OpenShift minor</strong> &mdash; <code>openshift</code> is a single string, and <code>image</code> is that minor's combined tag. Re-posting a row updates it. Admin writes are not rate-limited.</p>
+        <p class="endpoint__desc"><strong>Admin only.</strong> Maintainers publish merged storefront catalog rows with <code>seed.js</code> in <a href="https://github.com/openshift-community-tools/octools-stats-worker">octools-stats-worker</a>; contributors never call this. Upsert one version row. Requires <code>Authorization: Bearer &lt;token&gt;</code>. Rows are keyed by <code>(toolId, version, openshift)</code>, so <strong>post one row per OpenShift minor</strong> &mdash; <code>openshift</code> is a single string, and <code>image</code> is that minor's combined tag. Re-posting a row updates it. Admin writes are not rate-limited.</p>
         <div class="endpoint__body">
           <pre><code># Request body (one per OpenShift minor)
 {
@@ -161,6 +207,9 @@ GET /v1/versions/oct-baremetal</code></pre>
 
 # Optional fields (tile metadata for /v1/catalog):
 #   deployUrl, category, description, displayName, href, icon, git
+# deploySha256      sha256 of the bytes at deployUrl (64 lowercase hex; null clears it).
+#                   Needs deployUrl; a new deployUrl without it clears the stored sha.
+#                   GET responses spell it deploySHA256.
 # Optional security fields (storefront 1.6+ shows them; older ones ignore them):
 #   minStorefront    oldest storefront that can install this row, e.g. "1.6.0"
 #   security         the tool's spec.security (object sets, null clears)
@@ -176,7 +225,7 @@ Authorization: Bearer &lt;admin-token&gt;</code></pre>
       <p>All endpoints return permissive CORS headers. The API is designed to be called from OpenShift Console plugins running in the browser.</p>
 
       <h2>Rate Limiting</h2>
-      <p>Write endpoints (<code>POST</code>, <code>DELETE</code>) are rate-limited to <strong>20 requests per minute per IP</strong>. Read endpoints are not rate-limited. Failed admin authentication is throttled to 10 attempts per minute per IP within each Worker instance (not a global limit).</p>
+      <p>Write endpoints (<code>POST</code>, <code>DELETE</code>) are rate-limited to <strong>20 requests per minute per IP</strong>, counted per Cloudflare location. Read endpoints are not rate-limited. Failed admin authentication is throttled to 10 attempts per minute per IP within each Worker instance (not a global limit).</p>
 
       <h2>Privacy</h2>
       <p>The API collects <strong>no personally identifiable information</strong>. Ratings use an anonymous SHA-256 hash of the cluster ID for deduplication. No cookies, no tracking, no analytics. From storefront 1.6, cluster admins can limit what a cluster sends (<code>telemetry: full | ratings-only | off</code> in the cluster policy).</p>
@@ -192,6 +241,8 @@ Authorization: Bearer &lt;admin-token&gt;</code></pre>
         <li><a href="/api/">API Docs</a></li>
         <li><a href="/developer/">Developer Guide</a></li>
         <li><a href="/guide/">Getting Started</a></li>
+        <li><a href="/llms.txt">llms.txt</a></li>
+        <li><a href="/AGENTS.md">AGENTS.md</a></li>
       </ul>
       <p>OpenShift Community Tools &mdash; a community project, not officially supported by Red Hat.</p>
     </div>
