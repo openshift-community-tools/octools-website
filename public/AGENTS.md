@@ -20,30 +20,40 @@ Map of all docs: https://octools.net/llms.txt
 - **No environment hardcoding.** No hostnames, IPs, StorageClasses, VLANs, CIDRs, cluster URLs or tokens in code, manifests, catalog entries or docs. Omit the field (cluster default), read the live cluster, or ask the user at Add.
 - **Supported kinds only.** Bundles may use only the kinds the storefront can apply (`KIND_MODELS` in the storefront's `src/utils/k8s-models.ts`). No SCCs, admission policies or webhooks. Never change an existing binding's `roleRef` or a Deployment's selector in a later release.
 - **Nothing in namespaces that may not exist.** Every namespace your bundle puts objects in must be created by the bundle or exist on every cluster. A bundle that needs, say, `openshift-storage` on a cluster without ODF can't be installed there at all.
-- **Backends use backend-security-kit** ([guide](https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/extension-standard.md#35-a-backend-with-backend-security-kit)). The ConsolePlugin proxy forwards the user's token (`authorization: UserToken`), and every route has a permission check. List `AUTH_MODE` in the Deployment's `communitytools.io/preserve-env` annotation, so an update never undoes an admin's choice. Don't put it in a ConfigMap the bundle resets.
-- **Declare `spec.security` honestly** ([guide](https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/extension-standard.md#36-declare-specsecurity)). Use a level no lower than the one the bundle derives, list every Route, and give every RBAC rule a `why`. Name images the backend starts at runtime. When the bundle changes beyond image tags, check the declaration still fits, then run `yarn security-check --mark-reviewed <tool>`. Never add to the security baseline to make CI pass without saying why.
-- **Render the bundle with the storefront's script, never by hand** ([guide](https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/extension-standard.md#37-release-images-bundle-tag-catalog-pull-request)). Run `scripts/render-module-bundle.sh` from the storefront, in your module checkout. It writes `deploy/bundle.yaml` with every image pinned by digest. Commit the bundle alone, run the script again to print the catalog rows, then tag `v<semver>` on that commit. CI refuses `--preview` output.
+- **Backends use backend-security-kit** ([guide](https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/extension-standard.md#35-a-backend-with-backend-security-kit)). The ConsolePlugin proxy forwards the user's token (`authorization: UserToken`), and every route has a permission check. List `AUTH_MODE` in the Deployment's `communitytools.io/preserve-env` annotation, so an update never undoes an admin's choice. Don't put it in a ConfigMap the bundle resets. The plugin calls the backend with the console SDK's `consoleFetchJSON` and its `.post`, `.put`, `.patch` and `.delete`, which send the CSRF header the console proxy requires for writes; never a plain `fetch()` write.
+- **Declare `spec.security` honestly** ([guide](https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/extension-standard.md#36-declare-specsecurity)). Use a level no lower than the one the bundle derives, list every Route, and give every RBAC rule a `why`. Name images the backend starts at runtime. List in `privileged.runtimeCreates` what the tool creates at runtime outside its own namespace, cluster-scoped objects and RBAC grants (objects in its own namespace need no entry). When the bundle changes beyond image tags, check the declaration still fits, then run `yarn security-check --mark-reviewed <tool>`. Never add to the security baseline to make CI pass without saying why.
+- **Render the bundle with the storefront's script, never by hand** ([guide](https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/extension-standard.md#37-release-images-bundle-tag-catalog-pull-request)). Run `scripts/render-module-bundle.sh` from the storefront, in your module checkout, in the organization's repository after the move (below). It writes `deploy/bundle.yaml` with every image pinned by digest. Commit the bundle alone, run the script again to print the catalog rows, then tag `v<semver>` on that commit. CI refuses `--preview` output.
 - **Published releases never change.** Never move a tag, overwrite an image, or edit a published row's `deployURL` or `deploySHA256`. Fix a mistake with a new version.
 
-## Where the repository lives
+## Where the repository lives, and who releases
 
-- **Plugin-only tools** can live in any public repository.
-- **Tools with a backend or companions** publish their digest-pinned `deploy/bundle.yaml` from a repository in the `openshift-community-tools` GitHub organization. CI accepts bundles only from there.
-- **Outside authors** develop in their own repository, then [open an issue on oct-storefront](https://github.com/openshift-community-tools/oct-storefront/issues) asking the maintainers to host the tool in the organization.
+- **Plugin-only tools** can live in any public repository, with images in any public registry.
+- **Tools with a backend or companions** are released from a repository in the `openshift-community-tools` GitHub organization, with images in `quay.io/openshift-community-tools`. CI accepts bundles only from there, and the catalog rows always point there.
+  1. **Develop and test in your own repository,** with images in a public registry of your own. Test with `render-module-bundle.sh --preview`, or install `deploy/` by hand on a test cluster.
+  2. **When the tool is ready, [open an issue on oct-storefront](https://github.com/openshift-community-tools/oct-storefront/issues) asking for hosting.** A maintainer moves the repository into the organization (a GitHub transfer keeps its history and commit SHAs) and creates its Quay repositories under `quay.io/openshift-community-tools`.
+  3. **The steps that need the organization's credentials** are done by a maintainer, or by the author once given write access: pushing release images to `quay.io/openshift-community-tools`, pushing the `v*` tag to the organization's repository, and merging the catalog pull request.
+  4. **Render the real bundle and tag only after the move,** since the rows always point at `github.com/openshift-community-tools/<repo>`.
+
+Details: [Where your repository lives, and who releases](https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/extension-standard.md#where-your-repository-lives-and-who-releases).
 
 ## Proposing an extension
 
 Open a pull request in [oct-storefront](https://github.com/openshift-community-tools/oct-storefront) that adds `catalog/tools/<id>.yaml`: one `CommunityTool`, named after `metadata.name`, with one `versions` row per OpenShift minor. Then:
 
 ```bash
-python3 scripts/gen-catalog.py                    # regenerates catalog/community.yaml; commit both files
-scripts/validate-catalog.sh                       # catalog checks, including that every tag is public
-yarn security-check --strict --local-bundles      # module bundles, before the tag is pushed
+python3 scripts/gen-catalog.py                                    # 1. regenerate catalog/community.yaml; commit both files
+yarn security-check --strict --local-bundles                      # 2. security checks (module bundles before the tag is public)
+yarn security-check --local-bundles --mark-reviewed oct-<name>    #    only on declaration drift, after checking
+                                                                  #    spec.security; then run 2 again
+scripts/validate-catalog.sh                                       # 3. catalog checks, including that every tag is public
+yarn verify                                                       # 4. type check, tests, build
 ```
+
+Run them in this order, from the storefront checkout you rendered with (it keeps the bundle in `.cache/oct-bundles/`), and push the tag before opening the pull request: CI reads the bundle from its `deployURL`.
 
 A new release of an existing tool is the same kind of pull request, with new rows at the top of `versions`. That is the whole change: a tool release needs no storefront release. After the pull request merges, maintainers publish the rows to the public API, and clusters see them within about an hour. Details: [Release](https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/extension-standard.md#37-release-images-bundle-tag-catalog-pull-request) and [Updating an existing extension](https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/extension-standard.md#5-updating-an-existing-extension).
 
-Leave these to the maintainers: the storefront version and its own catalog rows, publishing rows to the public API, and anything that needs credentials.
+Leave these to the maintainers: the storefront version and its own catalog rows, and publishing rows to the public API. For a tool hosted in the organization, release images, the `v*` tag and merging need the organization's credentials: a maintainer does them, or the author once given write access.
 
 ## Before you say you're done
 
