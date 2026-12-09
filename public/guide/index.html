@@ -91,6 +91,7 @@
         <li><strong>Declared</strong> level and the author&rsquo;s reasons, next to each permission</li>
         <li>Cluster-wide and namespaced permissions, privileged access, network exposure, images and findings</li>
         <li><strong>Admission checks</strong>: webhooks and admission policies the tool adds for its own custom resources, and what each one checks. They are cluster-wide and stay after Remove. A tool whose admission objects would check anything else is refused.</li>
+        <li><strong>Custom resource definitions</strong>: a tool is refused if it ships one in a Kubernetes, OpenShift or platform-operator API group, or one that is already on the cluster without the tool&rsquo;s label: it never redefines an API it didn&rsquo;t install, also on an update. Run the <code>oc label crd</code> command the message offers only if you installed that CRD yourself for this very tool. Cluster-wide permission to create or change CRDs shows as a privileged finding.</li>
         <li>On an update, the permissions added or removed compared with what is on the cluster now</li>
         <li><strong>Manifest</strong>: where the YAML came from. &ldquo;sha256 &hellip; verified&rdquo; means the file matches the release this storefront ships; &ldquo;sha256 &hellip; matches the catalog&rdquo; means it matches a newer release from the public catalog. &ldquo;not pinned by sha256&rdquo; is a reason to look closer.</li>
         <li><strong>Show the YAML that will be applied</strong>: the storefront applies this YAML and nothing else</li>
