@@ -67,7 +67,7 @@
       <div class="endpoint">
         <span class="endpoint__method endpoint__method--get">GET</span>
         <span class="endpoint__path">/health</span>
-        <p class="endpoint__desc">Health check. Returns <code>{"ok":true,"version":"1.4.0"}</code> (the API version).</p>
+        <p class="endpoint__desc">Health check. Returns <code>{"ok":true,"version":"1.5.0"}</code> (the API version).</p>
       </div>
 
       <!-- GET /v1/catalog -->
@@ -80,9 +80,10 @@
             <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
             <tbody>
               <tr><td><code>generatedAt</code></td><td>When the response was built</td></tr>
-              <tr><td><code>extensions[]</code></td><td>One entry per tool: <code>id</code>, <code>displayName</code>, <code>description</code>, <code>category</code>, <code>consolePlugin</code>, <code>href</code>, <code>icon</code>, <code>git</code>, <code>security</code> (the tool&rsquo;s <code>spec.security</code>), <code>downloads</code>, <code>rating</code> (<code>average</code>, <code>count</code>), <code>versions[]</code></td></tr>
-              <tr><td><code>versions[].version</code>, <code>channel</code>, <code>openshift</code></td><td>Extension semver, channel, and the OpenShift minors it supports</td></tr>
-              <tr><td><code>versions[].image</code>, <code>gitRef</code></td><td>Plugin image (combined tag <code>&lt;semver&gt;-ocp&lt;minor&gt;</code>) and git tag</td></tr>
+              <tr><td><code>extensions[]</code></td><td>One entry per tool: <code>id</code>, <code>displayName</code>, <code>description</code>, <code>category</code>, <code>consolePlugin</code>, <code>href</code>, <code>icon</code>, <code>git</code>, <code>security</code> (the tool&rsquo;s <code>spec.security</code>), <code>upstream</code> (packaged upstream projects only), <code>downloads</code>, <code>rating</code> (<code>average</code>, <code>count</code>), <code>versions[]</code></td></tr>
+              <tr><td><code>upstream</code></td><td>Optional. A packaged upstream project, whose code stays in its author&rsquo;s repository and which an OCT packaging repository releases: <code>git</code> (the upstream repository), <code>author</code> and <code>issues</code> (where to report bugs). The URLs are https without credentials; the author is at most 100 characters, without control or invisible formatting characters. Storefront 1.9 and later show &ldquo;by &lt;author&gt;&rdquo; and a &ldquo;Report an issue&rdquo; link on catalog tiles; older storefronts ignore it</td></tr>
+              <tr><td><code>versions[].version</code>, <code>channel</code>, <code>openshift</code></td><td>Extension semver, channel, and the OpenShift minors it supports (a tool may support only some of the catalog&rsquo;s minors)</td></tr>
+              <tr><td><code>versions[].image</code>, <code>gitRef</code></td><td>Plugin image and git tag. The image is a combined tag, <code>&lt;semver&gt;-ocp&lt;minor&gt;</code>; a packaged upstream project&rsquo;s rows name the upstream&rsquo;s plugin image pinned, <code>registry/repo:tag@sha256:&lt;digest&gt;</code></td></tr>
               <tr><td><code>versions[].deployUrl</code></td><td>Optional. The manifest to apply for this version, such as a module&rsquo;s <code>deploy/bundle.yaml</code> at its release commit</td></tr>
               <tr><td><code>versions[].deploySHA256</code></td><td>Optional. sha256 (64 lowercase hex) of the bytes at <code>deployUrl</code>. Storefront 1.8 and later refuse a file that doesn&rsquo;t match</td></tr>
               <tr><td><code>versions[].minStorefront</code></td><td>Optional. Oldest storefront that can install this version</td></tr>
@@ -115,6 +116,30 @@
           "minStorefront": "1.7.0"
         }
       ]
+    }
+  ]
+}
+
+# Example (trimmed): a packaged upstream project that supports one OpenShift minor
+{
+  "id": "oct-example",
+  "consolePlugin": "oct-example",
+  "git": "https://github.com/openshift-community-tools/oct-example",
+  "upstream": {
+    "git": "https://github.com/example/example-console-plugin",
+    "author": "Example Author",
+    "issues": "https://github.com/example/example-console-plugin/issues"
+  },
+  "versions": [
+    {
+      "version": "0.1.0",
+      "channel": "stable",
+      "openshift": ["4.22"],
+      "image": "quay.io/example/example-console-plugin:v2.3.0@sha256:&lt;64 hex&gt;",
+      "gitRef": "v0.1.0",
+      "deployUrl": "https://raw.githubusercontent.com/openshift-community-tools/oct-example/&lt;40-hex commit&gt;/deploy/bundle.yaml",
+      "deploySHA256": "&lt;64 hex&gt;",
+      "minStorefront": "1.7.0"
     }
   ]
 }</code></pre>
@@ -193,7 +218,7 @@ GET /v1/versions/oct-baremetal</code></pre>
       <div class="endpoint">
         <span class="endpoint__method endpoint__method--post">POST</span>
         <span class="endpoint__path">/v1/versions</span>
-        <p class="endpoint__desc"><strong>Admin only.</strong> Maintainers publish merged storefront catalog rows with <code>seed.js</code> in <a href="https://github.com/openshift-community-tools/octools-stats-worker">octools-stats-worker</a>; contributors never call this. Upsert one version row. Requires <code>Authorization: Bearer &lt;token&gt;</code>. Rows are keyed by <code>(toolId, version, openshift)</code>, so <strong>post one row per OpenShift minor</strong> &mdash; <code>openshift</code> is a single string, and <code>image</code> is that minor's combined tag. Re-posting a row updates it. Admin writes are not rate-limited.</p>
+        <p class="endpoint__desc"><strong>Admin only.</strong> Maintainers publish merged storefront catalog rows with <code>seed.js</code> in <a href="https://github.com/openshift-community-tools/octools-stats-worker">octools-stats-worker</a>; contributors never call this. Upsert one version row. Requires <code>Authorization: Bearer &lt;token&gt;</code>. Rows are keyed by <code>(toolId, version, openshift)</code>, so <strong>post one row per OpenShift minor</strong> &mdash; <code>openshift</code> is a single string, and <code>image</code> is that minor's combined tag (or, for a packaged upstream project, the plugin image pinned as <code>registry/repo:tag@sha256:&lt;digest&gt;</code>). Re-posting a row updates it. An invalid field gets <code>400</code> and nothing is written. The response echoes the stored <code>deploySha256</code> and <code>upstream</code>. Admin writes are not rate-limited.</p>
         <div class="endpoint__body">
           <pre><code># Request body (one per OpenShift minor)
 {
@@ -215,6 +240,10 @@ GET /v1/versions/oct-baremetal</code></pre>
 #   security         the tool's spec.security (object sets, null clears)
 #   versionSecurity  this row's versions[].security
 # Declarations are limited to 16 KB.
+# upstream          the tool's spec.upstream (API 1.5+; object sets, null clears):
+#                   { "git": "https://...", "author": "...", "issues": "https://..." }
+#                   exactly these keys; https URLs without credentials; an author of
+#                   1-100 characters without control or invisible formatting characters.
 
 # Header
 Authorization: Bearer &lt;admin-token&gt;</code></pre>
