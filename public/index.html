@@ -52,6 +52,13 @@
       <div class="whatsnew">
         <div class="whatsnew__item">
           <div class="whatsnew__header">
+            <span class="whatsnew__title">A tool never redefines an API it didn&rsquo;t install</span>
+            <span class="whatsnew__badge whatsnew__badge--update">Update</span>
+          </div>
+          <p class="whatsnew__desc">Storefront 1.9.1 refuses a tool that ships a custom resource definition in a Kubernetes, OpenShift or platform-operator API group, or one that is already on the cluster and isn&rsquo;t labelled as the tool&rsquo;s. That holds for installs and updates, so a tool can no longer change the schema of an API someone else installed. The refusal says what to do. The same rules apply to external tools. Permission to create or change custom resource definitions now shows on the review screen as a privileged finding. Shift-on-Shift Virt installs made by storefronts before 1.6 keep updating; the review screen lists their two definitions. Building an extension? See the <a href="/developer/">developer page</a>.</p>
+        </div>
+        <div class="whatsnew__item">
+          <div class="whatsnew__header">
             <span class="whatsnew__title">Webhooks for a tool&rsquo;s own resources; packaged upstream projects</span>
             <span class="whatsnew__badge whatsnew__badge--update">Update</span>
           </div>
