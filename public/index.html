@@ -52,6 +52,13 @@
       <div class="whatsnew">
         <div class="whatsnew__item">
           <div class="whatsnew__header">
+            <span class="whatsnew__title">OpenShift 5.0</span>
+            <span class="whatsnew__badge whatsnew__badge--new">New</span>
+          </div>
+          <p class="whatsnew__desc">Every tool in the catalog now installs and updates on OpenShift 5.0, with the same images as on 4.21 and 4.22. All tools were tested on an OpenShift 5.0 cluster from the storefront: installs, updates, removal and each tool&rsquo;s own pages. Shift-on-Shift Virt installs OpenShift 5.0 clusters on a 5.0 host. Banner 1.2.2 fixes its page, which didn&rsquo;t open on OpenShift 5.0. Storefronts already installed pick up the new versions from the catalog: open a tool&rsquo;s tile and choose Update. Building an extension? Publish the <code>-ocp5.0</code> tag as well; see the <a href="/developer/">developer page</a>.</p>
+        </div>
+        <div class="whatsnew__item">
+          <div class="whatsnew__header">
             <span class="whatsnew__title">Plugins show Ready only when they serve; credit for plugin authors</span>
             <span class="whatsnew__badge whatsnew__badge--update">Update</span>
           </div>
@@ -84,104 +91,6 @@
             <span class="whatsnew__badge whatsnew__badge--update">Update</span>
           </div>
           <p class="whatsnew__desc">Tools can now publish their own install bundle and reach clusters through the catalog, with no storefront update. Storefront 1.8 checks each bundle&rsquo;s sha256 before installing it. Storage Bench is the first: 0.2.1 checks Ceph&rsquo;s free space before every benchmark, and 0.2.2 installs on clusters without ODF, with FIO on any StorageClass and the first RADOS run granting its Ceph access. Building an extension of your own? Start with the <a href="/developer/">developer page</a>.</p>
-        </div>
-        <div class="whatsnew__item">
-          <div class="whatsnew__header">
-            <span class="whatsnew__title">Complete updates, safer re-runs and tighter permissions</span>
-            <span class="whatsnew__badge whatsnew__badge--update">Update</span>
-          </div>
-          <p class="whatsnew__desc">Storefront 1.7 updates bring every tool fully up to date while keeping your tuning, such as replicas, resources, proxy settings and auth mode. Tool backends always check the signed-in user&rsquo;s own permissions before making changes. Shift-on-Shift Virt 0.8 can safely re-run a phase on a running cluster, and teardown takes about a minute instead of about 7. Bare Metal 0.3 prepares images without manual permission setup. Windows Builder 1.2 runs with narrower permissions, and cancel and restart work reliably. Network Bond 0.4, Bridge 1.3, VLAN 1.2, DHCP 1.2 and ODF Macvlans 0.2 refuse NICs that could cut a node off and check addresses and names before applying. Also Storage Bench 0.2 and Banner 1.2.</p>
-        </div>
-        <div class="whatsnew__item">
-          <div class="whatsnew__header">
-            <span class="whatsnew__title">Day-2 nested storage and virtualization; Windows 11 pre-flight</span>
-            <span class="whatsnew__badge whatsnew__badge--update">Update</span>
-          </div>
-          <p class="whatsnew__desc">Shift-on-Shift Virt 0.7 can add nested storage or OpenShift Virtualization to a cluster that is already running, restarting its nodes one at a time (community contribution). Windows Builder 1.1 checks the storage OpenShift Virtualization uses for VM state and explains how to fix it when Windows 11 VMs would never start, including on clusters with only block storage.</p>
-        </div>
-        <div class="whatsnew__item">
-          <div class="whatsnew__header">
-            <span class="whatsnew__title">Per-node static IPv4 for bonds and bridges</span>
-            <span class="whatsnew__badge whatsnew__badge--update">Update</span>
-          </div>
-          <p class="whatsnew__desc">Network Bond 0.3 and Network Bridge 1.2 can target single nodes and give each node its own static IPv4 address. Addresses already in use are refused, and per-node policies roll out one node at a time. Community contribution. Storefront 1.6.1 also shows your own rating on each tile and counts each cluster once in the download numbers.</p>
-        </div>
-        <div class="whatsnew__item">
-          <div class="whatsnew__header">
-            <span class="whatsnew__title">Security framework</span>
-            <span class="whatsnew__badge whatsnew__badge--new">New</span>
-          </div>
-          <p class="whatsnew__desc">Storefront 1.6 shows what a tool will be allowed to do before it is installed: permissions with reasons, privileged access, Routes and images, and on Update what changed. Cluster admins can set an optional policy (warn or enforce, allowed registries, telemetry and more) and apply an admission policy pack. Backends now check each request against the signed-in user's own permissions. Community contribution, with Shift-on-Shift Virt 0.6, Bare Metal 0.2 and DHCP 1.1.</p>
-        </div>
-        <div class="whatsnew__item">
-          <div class="whatsnew__header">
-            <span class="whatsnew__title">Must-Gather</span>
-            <span class="whatsnew__badge whatsnew__badge--new">New</span>
-          </div>
-          <p class="whatsnew__desc">Run <code>oc adm must-gather</code> from the console: full, networking, storage, virtualization and more, with optional audit logs and obfuscation, then download the archive ready for a support case. It runs with your own credentials and needs no extra permissions in the cluster. Community contribution, in the storefront from 1.5.27.</p>
-        </div>
-        <div class="whatsnew__item">
-          <div class="whatsnew__header">
-            <span class="whatsnew__title">A home of its own</span>
-            <span class="whatsnew__badge whatsnew__badge--update">Update</span>
-          </div>
-          <p class="whatsnew__desc">OpenShift Community Tools now lives in project-owned accounts: <a href="https://github.com/openshift-community-tools">github.com/openshift-community-tools</a> and <a href="https://quay.io/organization/openshift-community-tools">quay.io/openshift-community-tools</a>, with several maintainers. Old links redirect and existing installs keep working.</p>
-        </div>
-        <div class="whatsnew__item">
-          <div class="whatsnew__header">
-            <span class="whatsnew__title">Shift-on-Shift Express</span>
-            <span class="whatsnew__badge whatsnew__badge--new">New</span>
-          </div>
-          <p class="whatsnew__desc">Shift-on-Shift Virt 0.5 can clone a nested cluster from a master instead of installing it: console up in about 8 minutes and oc login in about 15, versus about an hour for an install. Each clone gets its own name, addresses, host routes and credentials, and can add nested storage and OpenShift Virtualization. 0.5.1 also publishes nested applications under the hosting cluster's *.apps with its trusted certificate, no DNS needed.</p>
-        </div>
-        <div class="whatsnew__item">
-          <div class="whatsnew__header">
-            <span class="whatsnew__title">Shift-on-Shift Virt 0.4</span>
-            <span class="whatsnew__badge whatsnew__badge--update">Update</span>
-          </div>
-          <p class="whatsnew__desc">OpenShift 5.0 support, and every install now gets the newest release of the chosen version. Nested OpenShift Virtualization runs VMs, and masters spread across hosts (community contributions). Host routes: open a nested cluster&rsquo;s console and log in with <code>oc</code> through the hosting cluster&rsquo;s routes, with no DNS records. Choose OVN-Kubernetes, Calico or Cilium for nested 4.22 clusters, with every CNI image pinned by digest (community contributions).</p>
-        </div>
-        <div class="whatsnew__item">
-          <div class="whatsnew__header">
-            <span class="whatsnew__title">Shift-on-Shift Virt</span>
-            <span class="whatsnew__badge whatsnew__badge--update">Update</span>
-          </div>
-          <p class="whatsnew__desc">The bastion VM is now the load balancer, so new nested clusters are reachable from routed networks on Linux bridge and OVN localnet VLANs. IP pools offer free external addresses, and the wizard refuses network settings that cannot work.</p>
-        </div>
-        <div class="whatsnew__item">
-          <div class="whatsnew__header">
-            <span class="whatsnew__title">Network Bond</span>
-            <span class="whatsnew__badge whatsnew__badge--update">Update</span>
-          </div>
-          <p class="whatsnew__desc">Community contributions: balance-xor transmit hash policies (including vlan+srcmac) and real OVS balance-slb bonds with a dynamic rebalancing interval. Bond changes now roll out one node at a time.</p>
-        </div>
-        <div class="whatsnew__item">
-          <div class="whatsnew__header">
-            <span class="whatsnew__title">Network Bridge &amp; Network VLAN</span>
-            <span class="whatsnew__badge whatsnew__badge--update">Update</span>
-          </div>
-          <p class="whatsnew__desc">MTU setting with jumbo-frame detection: 9000 is suggested when the uplink supports it on every node, and values above the uplink MTU are blocked.</p>
-        </div>
-        <div class="whatsnew__item">
-          <div class="whatsnew__header">
-            <span class="whatsnew__title">Network Bridge</span>
-            <span class="whatsnew__badge whatsnew__badge--update">Update</span>
-          </div>
-          <p class="whatsnew__desc">Protects NICs shared with ODF, br-ex or macvlan networks: bridges go on a VLAN interface by default, whole-NIC changes need confirmation, and affected pods can be restarted one at a time.</p>
-        </div>
-        <div class="whatsnew__item">
-          <div class="whatsnew__header">
-            <span class="whatsnew__title">Windows Builder</span>
-            <span class="whatsnew__badge whatsnew__badge--update">Update</span>
-          </div>
-          <p class="whatsnew__desc">Installs Windows updates before sysprep, shows live build progress, and running builds can be cancelled.</p>
-        </div>
-        <div class="whatsnew__item">
-          <div class="whatsnew__header">
-            <span class="whatsnew__title">ODF Macvlans</span>
-            <span class="whatsnew__badge whatsnew__badge--new">New</span>
-          </div>
-          <p class="whatsnew__desc">Move ODF onto dedicated macvlan public and cluster networks, with the Rook Multus validation test before anything changes.</p>
         </div>
       </div>
     </div>
@@ -336,7 +245,7 @@
           <div class="card__name">Banner</div>
           <div class="card__meta">
             <code class="card__id">oct-banner</code>
-            <span class="card__version">v1.2.1</span>
+            <span class="card__version">v1.2.2</span>
             <span class="card__category card__category--management">Management</span>
           </div>
           <ul class="card__features">
