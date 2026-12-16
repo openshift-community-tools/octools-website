@@ -121,6 +121,20 @@
       </ol>
       <p>External tools open the review screen by default. <strong>Remove from catalog</strong> takes one off the list again. External tool stats stay cluster-local. See <a href="https://github.com/openshift-community-tools/oct-hello-external">oct-hello-external</a> for a working example.</p>
 
+      <h2 id="troubleshooting">Troubleshooting</h2>
+      <h3 id="console-keeps-offering-an-update">The console keeps offering an update</h3>
+      <p>If the console shows its &ldquo;web console update&rdquo; banner again and again, a console plugin is probably enabled that the console can&rsquo;t load. With OCT this happens when one tool has two console plugins, for example after a tool&rsquo;s plugin was renamed: the storefront then adds the new one next to the old one. List the tool&rsquo;s plugins (the tile&rsquo;s id, such as <code>oct-resource-relationships</code>):</p>
+      <div class="code-block">
+        <pre><code>oc get consoleplugin -l communitytools.io/extension=&lt;tool id&gt; -o custom-columns=NAME:.metadata.name,NAMESPACE:.spec.backend.service.namespace</code></pre>
+      </div>
+      <p>Keep the plugin the tile&rsquo;s tool uses now, and remove the old one: turn it off in the console, delete it, and delete its namespace if the storefront created it for that plugin (it has the plugin&rsquo;s name). The first command needs <code>jq</code>:</p>
+      <div class="code-block">
+        <pre><code>oc patch consoles.operator.openshift.io cluster --type=merge -p "{\"spec\":{\"plugins\":$(oc get consoles.operator.openshift.io cluster -o json | jq -c '.spec.plugins - ["&lt;old plugin&gt;"]')}}"
+oc delete consoleplugin &lt;old plugin&gt;
+oc delete namespace &lt;old plugin&gt;</code></pre>
+      </div>
+      <p>Wait a minute for the console to restart, then reload the page.</p>
+
       <h2 id="uninstall">Uninstall</h2>
       <p>To remove all OCT extensions from your cluster:</p>
       <div class="code-block">
@@ -129,7 +143,7 @@
           <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
         </button>
       </div>
-      <p>This removes all <code>oct-*</code> namespaces, ConsolePlugins, and RBAC. System plugins are not affected.</p>
+      <p>This removes what OCT installed: the objects the storefront labels as a tool&rsquo;s, the OCT namespaces, and <code>oct-*</code> ConsolePlugins and RBAC. System plugins are not affected.</p>
 
     </div>
   </section>

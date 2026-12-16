@@ -17,6 +17,7 @@ OCT extensions are OpenShift Console dynamic plugins, some with a backend. Clust
 - [A backend with backend-security-kit](https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/extension-standard.md#35-a-backend-with-backend-security-kit) (including [calling it from the plugin](https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/extension-standard.md#calling-your-backend-from-the-plugin)) and [Declare spec.security](https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/extension-standard.md#36-declare-specsecurity).
 - [Release: images, bundle, tag, catalog pull request](https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/extension-standard.md#37-release-images-bundle-tag-catalog-pull-request).
 - [Testing before a release](https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/extension-standard.md#4-testing-before-a-release) and [Updating an existing extension](https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/extension-standard.md#5-updating-an-existing-extension).
+- [Plugin name and console version](https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/extension-standard.md#32-the-plugin-its-routes-and-spechref): `spec.consolePlugin` is `package.json` `consolePlugin.name` and is never renamed; `@console/pluginAPI` is checked against the cluster version (5.0.x on OpenShift 5.0), so keep it `"*"`.
 - [Checklist](https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/extension-standard.md#6-checklist) and [Common mistakes and how CI reports them](https://github.com/openshift-community-tools/oct-storefront/blob/main/docs/extension-standard.md#7-common-mistakes-and-how-ci-reports-them).
 - [oct-hello-world](https://github.com/openshift-community-tools/oct-hello-world): the plugin scaffold (webpack, PatternFly 6, i18n, Containerfile, nginx.conf). Copy it to start.
 - [Extension template](https://github.com/openshift-community-tools/oct-storefront/tree/main/docs/extension-template): the parts to add to the scaffold: a catalog entry, `deploy/` examples and an optional Go backend on backend-security-kit v0.3.0.
@@ -48,6 +49,6 @@ OCT extensions are OpenShift Console dynamic plugins, some with a backend. Clust
 
 ## Optional
 
-- [Getting started](https://octools.net/guide/): install the storefront, the review screen, policy, update and remove.
+- [Getting started](https://octools.net/guide/): install the storefront, the review screen, policy, update and remove; [troubleshooting](https://octools.net/guide/#troubleshooting) (the console keeps offering an update).
 - [Storefront AGENTS.md](https://github.com/openshift-community-tools/oct-storefront/blob/main/AGENTS.md): full storefront design notes.
 - [GitHub organization](https://github.com/openshift-community-tools): all OCT repositories.
