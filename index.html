@@ -52,6 +52,13 @@
       <div class="whatsnew">
         <div class="whatsnew__item">
           <div class="whatsnew__header">
+            <span class="whatsnew__title">Report an issue from every tile</span>
+            <span class="whatsnew__badge whatsnew__badge--update">Update</span>
+          </div>
+          <p class="whatsnew__desc">Storefront 1.10.0 puts a <strong>Report an issue</strong> link on every tile. It opens a new issue in the tool&rsquo;s GitHub repository, already filled in with the tool and its version, your OpenShift version and the storefront version, and headings for what happened. Nothing about your cluster beyond those versions is included, and nothing is sent until you submit it on GitHub. The hub&rsquo;s OpenShift filter now lists every version the catalog supports, 5.0 included. Update the Storefront tile to get it. The cards below link to each tool&rsquo;s issues too.</p>
+        </div>
+        <div class="whatsnew__item">
+          <div class="whatsnew__header">
             <span class="whatsnew__title">Resource Relationships, by Dave Thomas</span>
             <span class="whatsnew__badge whatsnew__badge--new">New</span>
           </div>
@@ -85,13 +92,6 @@
           </div>
           <p class="whatsnew__desc">Storefront 1.9 can install tools that guard their own custom resources with webhooks or admission policies, and refuses any that would reach further: pods, Secrets, platform APIs, or another tool&rsquo;s resources and admission rules. The review screen lists them under Admission checks. Projects whose code stays in their author&rsquo;s repository can now be offered through OCT as packaged upstream projects, and their tiles credit the author with a &ldquo;Report an issue&rdquo; link. A tool can also support only some OpenShift versions. Registry refusals now name the registry to allow. Building an extension? See the <a href="/developer/">developer page</a>.</p>
         </div>
-        <div class="whatsnew__item">
-          <div class="whatsnew__header">
-            <span class="whatsnew__title">Every tool ships its own verified bundle</span>
-            <span class="whatsnew__badge whatsnew__badge--update">Update</span>
-          </div>
-          <p class="whatsnew__desc">Bare Metal Hosts, Windows Builder, Shift-on-Shift Virt, the network tools, ODF Macvlans, Banner and Hello World now publish their own install bundle with every image pinned by digest, like Storage Bench. Storefront 1.8 checks each bundle&rsquo;s sha256 before installing, and a tool update no longer waits for a storefront release. Network DHCP 1.3 also gets the hardening the other network tools have: a console-only network policy and a read-only root filesystem.</p>
-        </div>
       </div>
     </div>
   </section>
@@ -118,7 +118,10 @@
             <li>Cloud-init userData and NMState networkData on deploy</li>
             <li>watchAllNamespaces awareness for multi-namespace hosts</li>
           </ul>
-          <a href="https://github.com/openshift-community-tools/oct-baremetal" class="card__link">View on GitHub</a>
+          <div class="card__links">
+            <a href="https://github.com/openshift-community-tools/oct-baremetal" class="card__link">View on GitHub</a>
+            <a href="https://github.com/openshift-community-tools/oct-baremetal/issues/new" class="card__link">Report an issue</a>
+          </div>
         </div>
 
         <!-- Shift-on-Shift Virt -->
@@ -144,7 +147,10 @@
             <li>Express: clone a cluster from a master in minutes instead of a full install</li>
             <li>Publish nested applications under the hosting cluster's *.apps, automatically or per route</li>
           </ul>
-          <a href="https://github.com/openshift-community-tools/oct-shift-on-shift-virt" class="card__link">View on GitHub</a>
+          <div class="card__links">
+            <a href="https://github.com/openshift-community-tools/oct-shift-on-shift-virt" class="card__link">View on GitHub</a>
+            <a href="https://github.com/openshift-community-tools/oct-shift-on-shift-virt/issues/new" class="card__link">Report an issue</a>
+          </div>
         </div>
 
         <!-- Network Bond -->
@@ -164,7 +170,10 @@
             <li>NMState NodeNetworkConfigurationPolicy generation</li>
             <li>One-click NMState operator install</li>
           </ul>
-          <a href="https://github.com/openshift-community-tools/oct-network-bond" class="card__link">View on GitHub</a>
+          <div class="card__links">
+            <a href="https://github.com/openshift-community-tools/oct-network-bond" class="card__link">View on GitHub</a>
+            <a href="https://github.com/openshift-community-tools/oct-network-bond/issues/new" class="card__link">Report an issue</a>
+          </div>
         </div>
 
         <!-- Network Bridge -->
@@ -184,7 +193,10 @@
             <li>Per-MachineConfigPool bridge management</li>
             <li>One-click NMState operator install</li>
           </ul>
-          <a href="https://github.com/openshift-community-tools/oct-network-bridge" class="card__link">View on GitHub</a>
+          <div class="card__links">
+            <a href="https://github.com/openshift-community-tools/oct-network-bridge" class="card__link">View on GitHub</a>
+            <a href="https://github.com/openshift-community-tools/oct-network-bridge/issues/new" class="card__link">Report an issue</a>
+          </div>
         </div>
 
         <!-- Network VLAN -->
@@ -203,7 +215,10 @@
             <li>MTU suggested from the bridge uplink (jumbo frames when available)</li>
             <li>One-click NMState operator install</li>
           </ul>
-          <a href="https://github.com/openshift-community-tools/oct-network-vlan" class="card__link">View on GitHub</a>
+          <div class="card__links">
+            <a href="https://github.com/openshift-community-tools/oct-network-vlan" class="card__link">View on GitHub</a>
+            <a href="https://github.com/openshift-community-tools/oct-network-vlan/issues/new" class="card__link">Report an issue</a>
+          </div>
         </div>
 
         <!-- Network DHCP -->
@@ -220,7 +235,10 @@
             <li>VM MAC discovery and static reservations</li>
             <li>Automatic SCC for NET_RAW / NET_BIND_SERVICE / NET_ADMIN</li>
           </ul>
-          <a href="https://github.com/openshift-community-tools/oct-network-dhcp" class="card__link">View on GitHub</a>
+          <div class="card__links">
+            <a href="https://github.com/openshift-community-tools/oct-network-dhcp" class="card__link">View on GitHub</a>
+            <a href="https://github.com/openshift-community-tools/oct-network-dhcp/issues/new" class="card__link">Report an issue</a>
+          </div>
         </div>
 
         <!-- Windows Builder -->
@@ -237,7 +255,10 @@
             <li>Support for Windows Server and Desktop editions</li>
             <li>Optional Windows updates before sysprep, live progress, cancel a running build</li>
           </ul>
-          <a href="https://github.com/openshift-community-tools/oct-windows-builder" class="card__link">View on GitHub</a>
+          <div class="card__links">
+            <a href="https://github.com/openshift-community-tools/oct-windows-builder" class="card__link">View on GitHub</a>
+            <a href="https://github.com/openshift-community-tools/oct-windows-builder/issues/new" class="card__link">Report an issue</a>
+          </div>
         </div>
 
         <!-- Banner -->
@@ -253,7 +274,10 @@
             <li>Upload or link a custom logo image</li>
             <li>Live preview of branding changes</li>
           </ul>
-          <a href="https://github.com/openshift-community-tools/oct-banner" class="card__link">View on GitHub</a>
+          <div class="card__links">
+            <a href="https://github.com/openshift-community-tools/oct-banner" class="card__link">View on GitHub</a>
+            <a href="https://github.com/openshift-community-tools/oct-banner/issues/new" class="card__link">Report an issue</a>
+          </div>
         </div>
 
         <!-- Must-Gather -->
@@ -270,7 +294,10 @@
             <li>Optional audit logs and must-gather-clean obfuscation</li>
             <li>Download the archive named for your support case</li>
           </ul>
-          <a href="https://github.com/dwaiting/oct-must-gather" class="card__link">View on GitHub</a>
+          <div class="card__links">
+            <a href="https://github.com/dwaiting/oct-must-gather" class="card__link">View on GitHub</a>
+            <a href="https://github.com/dwaiting/oct-must-gather/issues/new" class="card__link">Report an issue</a>
+          </div>
         </div>
 
         <!-- Resource Relationships -->
@@ -288,7 +315,10 @@
             <li>Works with your own permissions; never lists or opens Secrets</li>
             <li>By Dave Thomas, for OpenShift 4.22 and 5.0</li>
           </ul>
-          <a href="https://github.com/singlecheeze/resource-relationships" class="card__link">View on GitHub</a>
+          <div class="card__links">
+            <a href="https://github.com/singlecheeze/resource-relationships" class="card__link">View on GitHub</a>
+            <a href="https://github.com/singlecheeze/resource-relationships/issues/new" class="card__link">Report an issue</a>
+          </div>
         </div>
 
         <!-- Storage Bench -->
@@ -306,7 +336,10 @@
             <li>Configurable block sizes, queue depths, and IO patterns</li>
             <li>Results dashboard with IOPS, throughput, and latency</li>
           </ul>
-          <a href="https://github.com/openshift-community-tools/oct-storage-bench" class="card__link">View on GitHub</a>
+          <div class="card__links">
+            <a href="https://github.com/openshift-community-tools/oct-storage-bench" class="card__link">View on GitHub</a>
+            <a href="https://github.com/openshift-community-tools/oct-storage-bench/issues/new" class="card__link">Report an issue</a>
+          </div>
         </div>
 
         <!-- ODF Macvlans -->
@@ -323,7 +356,10 @@
             <li>Rook Multus validation test before ODF is switched</li>
             <li>Rolls Ceph onto the new networks and restarts OSDs that stopped</li>
           </ul>
-          <a href="https://github.com/openshift-community-tools/oct-odf-macvlans" class="card__link">View on GitHub</a>
+          <div class="card__links">
+            <a href="https://github.com/openshift-community-tools/oct-odf-macvlans" class="card__link">View on GitHub</a>
+            <a href="https://github.com/openshift-community-tools/oct-odf-macvlans/issues/new" class="card__link">Report an issue</a>
+          </div>
         </div>
 
         <!-- Hello World -->
@@ -339,7 +375,10 @@
             <li>PatternFly 6, webpack, console-extensions.json scaffold</li>
             <li>Fork and rename to build your own tool</li>
           </ul>
-          <a href="https://github.com/openshift-community-tools/oct-hello-world" class="card__link">View on GitHub</a>
+          <div class="card__links">
+            <a href="https://github.com/openshift-community-tools/oct-hello-world" class="card__link">View on GitHub</a>
+            <a href="https://github.com/openshift-community-tools/oct-hello-world/issues/new" class="card__link">Report an issue</a>
+          </div>
         </div>
       </div>
     </div>
