@@ -129,6 +129,7 @@ img { max-width: 100%; display: block; }
   display: inline-flex; align-items: center; gap: .3rem;
 }
 .card__link::after { content: '→'; }
+.card__links { display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; }
 
 /* ── Quick Start ──────────────────────────────────────────── */
 .steps {
