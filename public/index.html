@@ -129,14 +129,14 @@
           <div class="card__name">Shift-on-Shift Virt</div>
           <div class="card__meta">
             <code class="card__id">oct-shift-on-shift-virt</code>
-            <span class="card__version">v0.9.0</span>
+            <span class="card__version">v0.9.1</span>
             <span class="card__category card__category--compute">Compute</span>
           </div>
           <ul class="card__features">
             <li>Standalone OpenShift or OKD on KubeVirt VMs &mdash; full OCP-on-OCP, not HyperShift</li>
             <li>Agent-based install on a per-cluster user-defined network, fully automated</li>
             <li>One bastion VM: nested DNS, MCS relay, optional desktop with the nested console</li>
-            <li>Live-migratable masters (l2bridge binding, RWX Block disks)</li>
+            <li>Live-migratable masters from the first boot (l2bridge binding, RWX Block disks and install ISO): drains and the Kube Descheduler migrate them</li>
             <li>Bastion load balancer: reachable from routed networks, Linux bridge or OVN localnet VLANs</li>
             <li>IP pools and network guardrails: pick free external addresses from a list</li>
             <li>Lab defaults and a one-button compact cluster; passwordless SSH to the bastion</li>
