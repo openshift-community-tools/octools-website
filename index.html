@@ -52,6 +52,13 @@
       <div class="whatsnew">
         <div class="whatsnew__item">
           <div class="whatsnew__header">
+            <span class="whatsnew__title">Shift-on-Shift Virt installs OKD</span>
+            <span class="whatsnew__badge whatsnew__badge--new">New</span>
+          </div>
+          <p class="whatsnew__desc">Shift-on-Shift Virt 0.9.0 installs <strong>OKD</strong>, the community distribution of OpenShift, as well as OpenShift: choose OKD 5.0 or 4.22 in the wizard or in the Lab Defaults. OKD clusters need no Red Hat pull secret, and their optional nested virtualization is the community KubeVirt operator. Shift-on-Shift itself now also runs on an OKD host. Express clones are more reliable too. Tested on OpenShift 5.0 and inside an OKD 5.0 cluster, and reviewed and tested by Darin Sorrentino. Installed? Open the tile and choose Update.</p>
+        </div>
+        <div class="whatsnew__item">
+          <div class="whatsnew__header">
             <span class="whatsnew__title">Report an issue from every tile</span>
             <span class="whatsnew__badge whatsnew__badge--update">Update</span>
           </div>
@@ -84,13 +91,6 @@
             <span class="whatsnew__badge whatsnew__badge--update">Update</span>
           </div>
           <p class="whatsnew__desc">Storefront 1.9.1 refuses a tool that ships a custom resource definition in a Kubernetes, OpenShift or platform-operator API group, or one that is already on the cluster and isn&rsquo;t labelled as the tool&rsquo;s. That holds for installs and updates, so a tool can no longer change the schema of an API someone else installed. The refusal says what to do. The same rules apply to external tools. Permission to create or change custom resource definitions now shows on the review screen as a privileged finding. Shift-on-Shift Virt installs made by storefronts before 1.6 keep updating; the review screen lists their two definitions. Building an extension? See the <a href="/developer/">developer page</a>.</p>
-        </div>
-        <div class="whatsnew__item">
-          <div class="whatsnew__header">
-            <span class="whatsnew__title">Webhooks for a tool&rsquo;s own resources; packaged upstream projects</span>
-            <span class="whatsnew__badge whatsnew__badge--update">Update</span>
-          </div>
-          <p class="whatsnew__desc">Storefront 1.9 can install tools that guard their own custom resources with webhooks or admission policies, and refuses any that would reach further: pods, Secrets, platform APIs, or another tool&rsquo;s resources and admission rules. The review screen lists them under Admission checks. Projects whose code stays in their author&rsquo;s repository can now be offered through OCT as packaged upstream projects, and their tiles credit the author with a &ldquo;Report an issue&rdquo; link. A tool can also support only some OpenShift versions. Registry refusals now name the registry to allow. Building an extension? See the <a href="/developer/">developer page</a>.</p>
         </div>
       </div>
     </div>
@@ -129,11 +129,11 @@
           <div class="card__name">Shift-on-Shift Virt</div>
           <div class="card__meta">
             <code class="card__id">oct-shift-on-shift-virt</code>
-            <span class="card__version">v0.8.3</span>
+            <span class="card__version">v0.9.0</span>
             <span class="card__category card__category--compute">Compute</span>
           </div>
           <ul class="card__features">
-            <li>Standalone OpenShift on KubeVirt VMs &mdash; full OCP-on-OCP, not HyperShift</li>
+            <li>Standalone OpenShift or OKD on KubeVirt VMs &mdash; full OCP-on-OCP, not HyperShift</li>
             <li>Agent-based install on a per-cluster user-defined network, fully automated</li>
             <li>One bastion VM: nested DNS, MCS relay, optional desktop with the nested console</li>
             <li>Live-migratable masters (l2bridge binding, RWX Block disks)</li>
@@ -143,7 +143,7 @@
             <li>Optional nested storage (KubeVirt CSI) and OpenShift Virtualization</li>
             <li>Host routes: console, login and API without DNS, per-cluster CA</li>
             <li>Network plugin choice: OVN-Kubernetes, Calico or Cilium (digest-pinned)</li>
-            <li>OpenShift 4.22 and 5.0, always the newest release of the chosen version</li>
+            <li>OpenShift or OKD 4.22 and 5.0, always the newest release of the chosen version; runs on OpenShift or OKD hosts</li>
             <li>Express: clone a cluster from a master in minutes instead of a full install</li>
             <li>Publish nested applications under the hosting cluster's *.apps, automatically or per route</li>
           </ul>
